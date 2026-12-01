@@ -1,0 +1,20 @@
+# Add-on: Google sign-in for Metabase. Off by default; sign-in is email +
+# password until you add this file.
+#
+# Enable it in .env by appending it to COMPOSE_FILE, e.g.
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml:docker-compose.google.yml
+#   GOOGLE_CLIENT_ID=<OAuth client ID, README.md "Google sign-in">
+# then   docker compose up -d
+#
+# Accounts are NOT created automatically on first Google sign-in: only people
+# who already have a Metabase account (made by an admin or by metabase_sync.py,
+# which limits it to chosen OUs) can sign in. To let anyone in the domain
+# create their own account instead, uncomment the AUTO_CREATE line; they land
+# in "All Users", which must have no data access.
+
+services:
+  metabase:
+    environment:
+      MB_GOOGLE_AUTH_ENABLED: "true"
+      MB_GOOGLE_AUTH_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env (see docker-compose.google.yml)}
+      # MB_GOOGLE_AUTH_AUTO_CREATE_ACCOUNTS_DOMAIN: ${GOOGLE_DOMAIN:?set GOOGLE_DOMAIN in .env}

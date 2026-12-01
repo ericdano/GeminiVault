@@ -1,0 +1,9 @@
+config.ini
+downloads/
+logs/
+__pycache__/
+*.csv
+*.zip
+*.xml
+metabase/.env
+metabase/certs/

@@ -1,0 +1,28 @@
+# HTTPS front end for Metabase. Google sign-in only works over HTTPS.
+#
+# Option A (recommended): your own certificate for MB_HOSTNAME (or a
+# wildcard). Put the PEM files in ./certs/ as
+# fullchain.pem and privkey.pem.
+#
+# Option B: "tls internal" makes Caddy issue its own certificate. Browsers will
+# warn until Caddy's root CA (in the caddy-data volume, pki/authorities/local/
+# root.crt) is pushed to your users' machines, e.g. by Group Policy.
+
+{$MB_HOSTNAME} {
+	tls /certs/fullchain.pem /certs/privkey.pem
+	# tls internal
+
+	encode gzip
+	reverse_proxy metabase:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+http://{$MB_HOSTNAME} {
+	redir {$MB_SITE_URL}{uri} permanent
+}

@@ -1,0 +1,121 @@
+# Optional Metabase front end for the Gemini Vault database (and any other
+# Postgres databases you want to browse, e.g. Canvas Data 2).
+#
+#   cp .env.example .env      # fill in every value
+#
+# Serve it over HTTPS (required for Google sign-in). Pick ONE front end:
+#
+#   A) Same Docker host as Nginx Proxy Manager (recommended):
+#        COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml and NPM_NETWORK
+#        in .env, then   docker compose up -d
+#        NPM forwards https://MB_HOSTNAME -> http://metabase-app:3000
+#
+#   B) Reverse proxy on ANOTHER server:
+#        METABASE_BIND=0.0.0.0 in .env, then   docker compose up -d
+#        Firewall METABASE_PORT so only the proxy can reach it (README.md).
+#
+#   C) Caddy on THIS server (needs ports 80/443 free here):
+#        docker compose --profile caddy up -d
+#
+# Services:
+#   metabase     the app (port 3000, published on METABASE_BIND).
+#   metabase-db  Metabase's own settings database (users, groups, saved
+#                questions, dashboards). Your data stays on your Postgres server.
+#   caddy        optional HTTPS front end (profile "caddy").
+#
+# Sign-in is per-account email + password. Google sign-in is optional
+# (docker-compose.google.yml). The SMTP relay and timezone are set from .env,
+# so they are in place on first start. Database connections and group permissions
+# are set in the Metabase admin screens (see README.md).
+
+name: metabase
+
+services:
+  caddy:
+    image: caddy:2.8
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on:
+      - metabase
+    ports:
+      # Change in .env if the host already uses 80/443 (e.g. HTTPS_PORT=8443).
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      MB_HOSTNAME: ${MB_HOSTNAME:?set MB_HOSTNAME in .env}
+      MB_SITE_URL: ${MB_SITE_URL:-https://${MB_HOSTNAME}}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro             # district certificate (see Caddyfile)
+      - caddy-data:/data
+      - caddy-config:/config
+
+  metabase:
+    image: metabase/metabase:${METABASE_VERSION:-v0.64-lts}
+    restart: unless-stopped
+    depends_on:
+      metabase-db:
+        condition: service_healthy
+    ports:
+      # 127.0.0.1 (default) = only reachable on this host, e.g. by Caddy.
+      # 0.0.0.0 = reachable from the network, for a proxy on another server.
+      # Docker bypasses ufw for published ports; restrict with DOCKER-USER (README.md).
+      - "${METABASE_BIND:-127.0.0.1}:${METABASE_PORT:-3000}:3000"
+    environment:
+      # --- Metabase application database ---
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: metabase-db
+      MB_DB_PORT: 5432
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase
+      MB_DB_PASS: ${MB_DB_PASS:?set MB_DB_PASS in .env}
+      # Encrypts the saved database passwords (geminivault, canvasdata2) inside
+      # the app database. Keep a copy somewhere safe: if it is lost, every
+      # data connection has to be re-entered.
+      MB_ENCRYPTION_SECRET_KEY: ${MB_ENCRYPTION_SECRET_KEY:?set MB_ENCRYPTION_SECRET_KEY in .env}
+
+      # --- Site ---
+      MB_SITE_URL: ${MB_SITE_URL:-https://${MB_HOSTNAME}}
+      MB_SITE_NAME: ${MB_SITE_NAME:-Gemini Vault}
+      MB_REPORT_TIMEZONE: America/Los_Angeles
+      JAVA_TIMEZONE: America/Los_Angeles
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "true"
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx3g}
+
+      # Sign-in is email + password (accounts created by an admin, or by
+      # metabase_sync.py). Google sign-in is an add-on: docker-compose.google.yml.
+
+      # --- Email (invites, password resets, subscriptions) via an SMTP relay ---
+      # Leave SMTP_HOST empty to run without email.
+      MB_EMAIL_SMTP_HOST: ${SMTP_HOST:-}
+      MB_EMAIL_SMTP_PORT: ${SMTP_PORT:-25}
+      MB_EMAIL_SMTP_SECURITY: none
+      MB_EMAIL_FROM_ADDRESS: ${SMTP_FROM:-}
+      MB_EMAIL_FROM_NAME: ${MB_SITE_NAME:-Gemini Vault}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  metabase-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD: ${MB_DB_PASS}
+    volumes:
+      - metabase-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabase"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  metabase-db:
+  caddy-data:
+  caddy-config:

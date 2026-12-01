@@ -1,0 +1,24 @@
+# Add-on for running Metabase on the same Docker host as Nginx Proxy Manager.
+# Joins Metabase to NPM's network so NPM can reach it by name, with no port
+# published to the network.
+#
+# Enable it in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml
+#   NPM_NETWORK=<NPM's network name>
+# Find the name with:
+#   docker inspect nginx-proxy-manager -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'
+#
+# In NPM, forward the proxy host to:  http  metabase-app  3000
+
+services:
+  metabase:
+    networks:
+      default:
+      npm:
+        aliases:
+          - metabase-app
+
+networks:
+  npm:
+    external: true
+    name: ${NPM_NETWORK:?set NPM_NETWORK in .env (see docker-compose.npm.yml)}
