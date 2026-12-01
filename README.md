@@ -8,6 +8,7 @@ Everything runs on your own servers. The prompts go straight from your Google Wo
 - A **backfill** command loads everything since a start date, such as the first day of school.
 - Results are tagged with each student's **school** (from their OU) and include a current student directory from GAM.
 - **Optional:** a self-hosted [Metabase](https://www.metabase.com/) front end with per-school access limits, run as Docker containers with Docker Compose (in [`metabase/`](metabase/README.md)). It needs a Linux host with Docker. Skip it if you only want the data in Postgres.
+- **Optional:** no Postgres server yet? [`postgres/`](postgres/README.md) runs one in a Docker container, already set up with the database, the loader login, query logging and nightly backups.
 
 Runs on Windows (Task Scheduler and PowerShell wrappers). The Python itself is cross-platform.
 
@@ -21,13 +22,14 @@ Runs on Windows (Task Scheduler and PowerShell wrappers). The Python itself is c
 | `config.example.ini` | Copy to `config.ini` and fill in |
 | `run_daily.ps1`, `register_task.ps1`, `find_python.ps1` | Windows Task Scheduler setup |
 | `metabase/` | **Optional** Metabase front end (Docker Compose). See [`metabase/README.md`](metabase/README.md) |
+| `postgres/` | **Optional** PostgreSQL server in Docker, if you don't have one. See [`postgres/README.md`](postgres/README.md) |
 
 ## Prerequisites
 
 - **GAM7** authorized with the **Vault** and **Cloud Storage** (Vault export download) scopes. If downloads fail with a scope error, run `gam oauth create` and include both.
 - A Google admin with Vault **Manage Exports** and **Manage Searches**, and a **Vault matter** shared with them. Its ID goes in `config.ini` (`gam print vaultmatters`).
 - **Python 3.10+** with `pip install "psycopg[binary]"`.
-- **PostgreSQL** with a database (e.g. `geminivault`) and a login that can create a schema in it.
+- **PostgreSQL** 15 or later, with a database (e.g. `geminivault`) and a login that can create a schema in it. If you don't have a server, use [`postgres/`](postgres/README.md).
 
 ## Setup
 

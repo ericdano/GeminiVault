@@ -1,0 +1,70 @@
+# Optional: PostgreSQL in Docker for Gemini Vault, if you don't already have a
+# Postgres server. Skip this folder if you do.
+#
+#   cp .env.example .env      # set the two passwords
+#   docker compose up -d
+#
+# On first start (empty data volume) it creates:
+#   database  geminivault (GEMINI_DB), owned by
+#   login     gemini_loader (GEMINI_LOADER_USER), used by gemini_vault.py
+# The "postgres" superuser is for admin work only (db_roles.sql, backups).
+#
+# The port is published so the Windows machine running gemini_vault.py (and
+# Metabase, if used) can connect. Firewall it to those hosts (README.md).
+
+name: gemini-postgres
+
+services:
+  postgres:
+    image: postgres:${PG_VERSION:-18}
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      GEMINI_DB: ${GEMINI_DB:-geminivault}
+      GEMINI_LOADER_USER: ${GEMINI_LOADER_USER:-gemini_loader}
+      GEMINI_LOADER_PASSWORD: ${GEMINI_LOADER_PASSWORD:?set GEMINI_LOADER_PASSWORD in .env}
+      TZ: ${TZ:-America/Los_Angeles}
+      PGTZ: ${TZ:-America/Los_Angeles}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - password_encryption=scram-sha-256
+      # Server log files inside the data volume (<data>/log), one per day of
+      # the month, overwritten a month later. The Metabase logins log every
+      # query here ("who looked at what").
+      - -c
+      - logging_collector=on
+      - -c
+      - log_directory=log
+      - -c
+      - log_filename=postgresql-%d.log
+      - -c
+      - log_rotation_age=1d
+      - -c
+      - log_rotation_size=0
+      - -c
+      - log_truncate_on_rotation=on
+      - -c
+      - log_line_prefix=%m [%p] %u@%d %h
+      - -c
+      - log_connections=on
+    ports:
+      - "${PG_BIND:-0.0.0.0}:${PG_PORT:-5432}:5432"
+    volumes:
+      # postgres:18+ images keep data under /var/lib/postgresql/<major>/docker.
+      - pgdata:/var/lib/postgresql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./backups:/backups
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d $${GEMINI_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

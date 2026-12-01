@@ -7,3 +7,5 @@ __pycache__/
 *.xml
 metabase/.env
 metabase/certs/
+postgres/.env
+postgres/backups/

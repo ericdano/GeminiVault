@@ -73,6 +73,8 @@ Needs ports 80/443 free on that host. Remove the `COMPOSE_FILE` line, point `MB_
 
 ## 3. Database logins (Postgres superuser, once)
 
+Using the Docker Postgres in [`../postgres/`](../postgres/README.md)? Its README shows how to run these scripts through the container, without installing psql.
+
 The pipeline's loader login normally can't create roles, so a superuser runs this, connected to the Gemini database. List your schools exactly as they appear in the `school` column (`SELECT DISTINCT school FROM gemini.students`):
 
 ```
