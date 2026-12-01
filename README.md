@@ -5,7 +5,7 @@ Pulls students' Gemini app prompts out of Google Vault with [GAM7](https://githu
 - A **daily job** exports the previous day for your student OUs, loads it, and emails a report.
 - A **backfill** command loads everything since a start date, such as the first day of school.
 - Results are tagged with each student's **school** (from their OU) and include a current student directory from GAM.
-- **Optional:** a self-hosted [Metabase](https://www.metabase.com/) front end with per-school access limits, in [`metabase/`](metabase/README.md). Skip it if you only want the data in Postgres.
+- **Optional:** a self-hosted [Metabase](https://www.metabase.com/) front end with per-school access limits, run as Docker containers with Docker Compose (in [`metabase/`](metabase/README.md)). It needs a Linux host with Docker. Skip it if you only want the data in Postgres.
 
 Runs on Windows (Task Scheduler and PowerShell wrappers). The Python itself is cross-platform.
 
@@ -18,7 +18,7 @@ Runs on Windows (Task Scheduler and PowerShell wrappers). The Python itself is c
 | `queries.sql` | Starter queries for spotting suspicious activity |
 | `config.example.ini` | Copy to `config.ini` and fill in |
 | `run_daily.ps1`, `register_task.ps1`, `find_python.ps1` | Windows Task Scheduler setup |
-| `metabase/` | **Optional** Metabase front end. See [`metabase/README.md`](metabase/README.md) |
+| `metabase/` | **Optional** Metabase front end (Docker Compose). See [`metabase/README.md`](metabase/README.md) |
 
 ## Prerequisites
 

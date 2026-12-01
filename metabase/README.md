@@ -1,6 +1,8 @@
 # Optional: Metabase front end
 
-A self-hosted [Metabase](https://www.metabase.com/) so staff can browse, filter and chart the Gemini data in a web browser, with **per-school limits enforced by Postgres**. You can point it at any other Postgres databases you have too; Canvas Data 2 is supported as an optional extra.
+A self-hosted [Metabase](https://www.metabase.com/), run as Docker containers with Docker Compose, so staff can browse, filter and chart the Gemini data in a web browser, with **per-school limits enforced by Postgres**. You can point it at any other Postgres databases you have too; Canvas Data 2 is supported as an optional extra.
+
+It runs as two containers: the official `metabase/metabase` image and a small `postgres` container that stores Metabase's own settings (users, groups, saved questions). An optional Caddy container can handle HTTPS. Your data stays in your own Postgres server, and Metabase connects to it with read-only logins (the optional workspaces in section 7 are the only place it can write).
 
 None of this is needed for the pipeline in the repo root. Skip this folder if you don't want a web front end.
 
