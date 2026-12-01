@@ -1,6 +1,8 @@
 # Gemini Vault
 
-Pulls students' Gemini app prompts out of Google Vault with [GAM7](https://github.com/GAM-team/GAM), parses the XML exports, and loads them into PostgreSQL. From there you can query, flag and review them, for example to spot suspicious activity.
+Pulls students' Gemini app prompts out of Google Vault with [GAM7](https://github.com/GAM-team/GAM), parses the XML exports, and loads them into a PostgreSQL database that **your district hosts and controls**. From there you can query, flag and review them, for example to spot suspicious activity.
+
+Everything runs on your own servers. The prompts go straight from your Google Workspace tenant to your database, with no third-party service or outside vendor in between: GAM talks only to Google's own APIs. Your district decides who can see the data, how long it's kept, and when it's deleted.
 
 - A **daily job** exports the previous day for your student OUs, loads it, and emails a report.
 - A **backfill** command loads everything since a start date, such as the first day of school.
